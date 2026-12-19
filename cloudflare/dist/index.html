@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Starfall Surge — Cosmic Arena Action</title>
+  <meta name="description" content="Pilot an agile starfighter, evolve sci-fi weapons, unleash Starfall Surge overdrive, and battle cosmic Wave Bosses in this fast-paced HTML5 arena shooter." />
+  <meta property="og:title" content="Starfall Surge — Cosmic Arena Action" />
+  <meta property="og:description" content="Pilot, dodge, evolve your starfighter, and conquer endless void swarms in browser or mobile." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://starfall-surge.ahsan-arcade.workers.dev/" />
+  <meta property="og:image" content="https://starfall-surge.ahsan-arcade.workers.dev/og-cover.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Starfall Surge — Cosmic Arena Action" />
+  <meta name="twitter:image" content="https://starfall-surge.ahsan-arcade.workers.dev/og-cover.jpg" />
+
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%2300f0ff'/%3E%3Cstop offset='1' stop-color='%23ffb800'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='%23060918'/%3E%3Cpath d='M32 8 L44 38 L32 32 L20 38 Z' fill='url(%23g)'/%3E%3Cpath d='M25 40 L32 56 L39 40 L32 44 Z' fill='%23ff2e88'/%3E%3C/svg%3E" />
+  <!-- CrazyGames HTML5 SDK v3 -->
+  <script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Fullscreen 60fps Game Canvas -->
+    <canvas id="game-canvas" aria-label="Starfall Surge game arena"></canvas>
+
+    <!-- In-Game HUD (Visible only during active run) -->
+    <header id="hud" class="hud hidden" aria-live="off">
+      <div class="hud-left">
+        <div class="hud-stat-pill hp-pill">
+          <div class="pill-header">
+            <span class="pill-label">HULL</span>
+            <span id="hud-hp-text" class="pill-value">100 / 100</span>
+          </div>
+          <div class="bar-track">
+            <div id="hud-hp-fill" class="bar-fill hp-fill" style="width: 100%"></div>
+          </div>
+        </div>
+
+        <div class="hud-stat-pill xp-pill">
+          <div class="pill-header">
+            <span id="hud-level" class="pill-label accent-cyan">LVL 1</span>
+            <span id="hud-wave" class="pill-value">WAVE 1</span>
+          </div>
+          <div class="bar-track">
+            <div id="hud-xp-fill" class="bar-fill xp-fill" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <button id="hud-surge-pill" class="hud-stat-pill surge-pill" title="Starfall Surge Overdrive (E)" aria-label="Activate Starfall Surge">
+          <div class="pill-header">
+            <span class="pill-label accent-gold">SURGE [E]</span>
+            <span id="hud-surge-text" class="pill-value">0%</span>
+          </div>
+          <div class="bar-track">
+            <div id="hud-surge-fill" class="bar-fill surge-fill" style="width: 0%"></div>
+          </div>
+        </button>
+      </div>
+
+      <div class="hud-center">
+        <div id="hud-timer" class="timer-badge">00:00</div>
+        <div id="hud-boss-bar" class="boss-bar hidden">
+          <div class="boss-bar-header">
+            <span id="hud-boss-name">SOLAR WARDEN</span>
+            <span id="hud-boss-pct">100%</span>
+          </div>
+          <div class="bar-track boss-track">
+            <div id="hud-boss-fill" class="bar-fill boss-fill" style="width: 100%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="score-cluster">
+          <div class="score-line">
+            <span class="score-label">SCORE</span>
+            <span id="hud-score" class="score-value">0</span>
+          </div>
+          <div class="sub-metrics">
+            <span id="hud-combo" class="combo-pill hidden">x1.0</span>
+            <span class="shard-pill" title="Star Shards collected">
+              <span class="shard-gem">◆</span>
+              <span id="hud-shards">0</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="hud-actions">
+          <button id="btn-hud-aim" class="icon-btn" title="Toggle Auto-Aim (Q)" aria-label="Toggle Auto-Aim">
+            <span id="aim-icon">AUTO</span>
+          </button>
+          <button id="btn-hud-mute" class="icon-btn" title="Toggle Sound (M)" aria-label="Toggle Sound">
+            <span id="mute-icon">🔊</span>
+          </button>
+          <button id="btn-hud-pause" class="icon-btn" title="Pause Game (P / Esc)" aria-label="Pause Game">
+            ⏸
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Bottom Dash Indicator + Weapon Chips during Gameplay -->
+    <div id="gameplay-footer" class="gameplay-footer hidden">
+      <div id="hud-weapons" class="weapon-chips"></div>
+      <div class="dash-indicator" id="desktop-dash-pill">
+        <span class="dash-key">SPACE</span>
+        <div class="dash-track">
+          <div id="dash-fill" class="dash-fill" style="width: 100%"></div>
+        </div>
+        <span id="dash-label">DASH READY</span>
+      </div>
+    </div>
+
+    <!-- Mobile / Touch Action Controls (Shown when touch device or touch used) -->
+    <div id="touch-controls" class="touch-controls hidden">
+      <div id="touch-joystick-zone" class="touch-joystick-zone">
+        <div id="joystick-base" class="joystick-base hidden">
+          <div id="joystick-knob" class="joystick-knob"></div>
+        </div>
+      </div>
+      <button id="btn-touch-surge" class="touch-surge-btn hidden" aria-label="Activate Starfall Surge">
+        <span>SURGE</span>
+      </button>
+      <button id="btn-touch-dash" class="touch-dash-btn" aria-label="Hyper Dash">
+        <span class="touch-dash-ring"></span>
+        <span>DASH</span>
+      </button>
+    </div>
+
+    <!-- Brief Onboarding Hint (fades automatically after 6s) -->
+    <div id="onboarding-hint" class="onboarding-hint hidden">
+      <span>Move: <kbd>WASD</kbd> / Drag</span>
+      <span>Dash: <kbd>SPACE</kbd></span>
+      <span>Surge: <kbd>E</kbd></span>
+      <span>Collect gems &amp; capture Beacons</span>
+    </div>
+
+    <!-- Title Screen Overlay -->
+    <section id="screen-title" class="overlay-screen">
+      <div class="title-card glass-panel">
+        <div class="title-top-row">
+          <span id="player-badge" class="player-pill hidden">
+            <span class="status-dot"></span>
+            <span id="player-name">Pilot</span>
+          </span>
+          <span class="currency-pill">
+            <span class="shard-gem">◆</span>
+            <span id="title-shards">0</span>
+            <span class="currency-label">SHARDS</span>
+          </span>
+        </div>
+
+        <div class="brand-lockup">
+          <p class="eyebrow">COSMIC ARENA SURVIVOR</p>
+          <h1 class="game-title">
+            <span class="title-cyan">STARFALL</span>
+            <span class="title-gold">SURGE</span>
+          </h1>
+          <p class="tagline">Pilot. Dodge. Evolve your starfighter against endless void swarms.</p>
+        </div>
+
+        <div class="title-stats-row">
+          <div class="mini-stat">
+            <span class="mini-label">BEST SCORE</span>
+            <span id="title-best-score" class="mini-val">0</span>
+          </div>
+          <div class="mini-stat">
+            <span class="mini-label">MEDALS</span>
+            <span id="title-medals" class="mini-val accent-gold">0 / 8</span>
+          </div>
+          <div class="mini-stat">
+            <span class="mini-label">ACTIVE SHIP</span>
+            <span id="title-ship-name" class="mini-val accent-cyan">Vanguard MK-I</span>
+          </div>
+        </div>
+
+        <div id="mode-selector" class="mode-selector" aria-label="Game Mode"></div>
+
+        <div class="title-cta-group">
+          <button id="btn-play" class="btn btn-primary btn-hero">
+            <span>LAUNCH RUN</span>
+            <span class="btn-arrow">▶</span>
+          </button>
+          <div class="secondary-row">
+            <button id="btn-open-hangar" class="btn btn-secondary">
+              <span>⚙ HANGAR &amp; SHIPS</span>
+            </button>
+            <button id="btn-title-mute" class="btn btn-ghost" aria-label="Toggle Sound">
+              <span id="title-mute-label">🔊 SOUND ON</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="controls-strip">
+          <span><kbd>WASD</kbd> / <kbd>Arrows</kbd> Move</span>
+          <span><kbd>SPACE</kbd> Dash</span>
+          <span><kbd>E</kbd> Starfall Surge</span>
+          <span><kbd>Q</kbd> Auto / Mouse Aim</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Hangar / Meta-Progression Screen -->
+    <section id="screen-hangar" class="overlay-screen hidden">
+      <div class="hangar-card glass-panel">
+        <div class="panel-header">
+          <div>
+            <p class="eyebrow">ORBITAL WORKSHOP</p>
+            <h2 class="panel-title">HANGAR &amp; MEDALS</h2>
+          </div>
+          <div class="panel-header-right">
+            <span class="currency-pill">
+              <span class="shard-gem">◆</span>
+              <span id="hangar-shards">0</span>
+            </span>
+            <button id="btn-hangar-back" class="btn btn-ghost btn-sm">✕ CLOSE</button>
+          </div>
+        </div>
+
+        <div class="hangar-tabs">
+          <button id="tab-workshop" class="tab-btn active">⚙ WORKSHOP &amp; SHIPS</button>
+          <button id="tab-medals" class="tab-btn">🏆 MEDALS (<span id="hangar-medal-count">0/8</span>)</button>
+        </div>
+
+        <div id="hangar-workshop-pane" class="hangar-grid">
+          <div class="hangar-col">
+            <h3 class="section-heading">STARFIGHTERS</h3>
+            <div id="ship-list" class="ship-list"></div>
+          </div>
+          <div class="hangar-col">
+            <h3 class="section-heading">CORE SYSTEMS (PERMANENT)</h3>
+            <div id="meta-upgrade-list" class="meta-upgrade-list"></div>
+          </div>
+        </div>
+
+        <div id="hangar-medals-pane" class="medals-grid hidden"></div>
+
+        <div class="hangar-footer">
+          <button id="btn-hangar-play" class="btn btn-primary">LAUNCH WITH SELECTED SHIP ▶</button>
+        </div>
+
+        <!-- CrazyGames Responsive Banner Container (Cleared automatically before gameplay) -->
+        <div id="cg-banner-hangar" class="cg-banner-slot hidden"></div>
+      </div>
+    </section>
+
+    <!-- Level-Up Upgrade Draft Modal -->
+    <section id="screen-upgrade" class="overlay-screen hidden">
+      <div class="upgrade-card-shell glass-panel">
+        <div class="upgrade-header">
+          <span class="levelup-badge">LEVEL UP!</span>
+          <h2>CHOOSE A MODULE</h2>
+          <p class="upgrade-sub">Press <kbd>1</kbd>, <kbd>2</kbd>, <kbd>3</kbd> or click a module to equip</p>
+        </div>
+        <div id="upgrade-choices" class="upgrade-choices"></div>
+        <div class="upgrade-footer">
+          <button id="btn-reroll-free" class="btn btn-secondary btn-sm hidden">
+            ↻ FREE REROLL (<span id="free-rerolls-left">1</span>)
+          </button>
+          <button id="btn-reroll-ad" class="btn btn-ad btn-sm hidden">
+            🎬 WATCH AD TO REROLL
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pause Overlay -->
+    <section id="screen-pause" class="overlay-screen hidden">
+      <div class="modal-card glass-panel">
+        <p class="eyebrow">FLIGHT SYSTEMS HELD</p>
+        <h2 class="panel-title">GAME PAUSED</h2>
+        <div class="toggle-list">
+          <button id="btn-pause-sound" class="toggle-row">
+            <span>Audio &amp; Synth</span>
+            <span id="pause-sound-state" class="state-pill">ON</span>
+          </button>
+          <button id="btn-pause-aim" class="toggle-row">
+            <span>Targeting Mode</span>
+            <span id="pause-aim-state" class="state-pill">AUTO-AIM</span>
+          </button>
+          <button id="btn-pause-shake" class="toggle-row">
+            <span>Screen Shake</span>
+            <span id="pause-shake-state" class="state-pill">ON</span>
+          </button>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-resume" class="btn btn-primary">RESUME FLIGHT ▶</button>
+          <button id="btn-restart" class="btn btn-secondary">RESTART RUN</button>
+          <button id="btn-quit-hangar" class="btn btn-ghost">RETURN TO HANGAR</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Second Wind / Rewarded Revive Modal -->
+    <section id="screen-revive" class="overlay-screen hidden">
+      <div class="modal-card glass-panel revive-card">
+        <p class="eyebrow accent-gold">HULL CRITICAL</p>
+        <h2 class="panel-title">EMERGENCY REVIVE?</h2>
+        <p class="modal-desc">Restore 100% hull integrity and trigger a Nova Shockwave to continue this run.</p>
+        <div class="modal-actions">
+          <button id="btn-revive-ad" class="btn btn-ad">
+            🎬 WATCH AD &amp; REVIVE
+          </button>
+          <button id="btn-revive-skip" class="btn btn-ghost">
+            END RUN &amp; COLLECT SHARDS
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Run Summary / Game Over Overlay -->
+    <section id="screen-summary" class="overlay-screen hidden">
+      <div class="summary-card glass-panel">
+        <div class="summary-header">
+          <p class="eyebrow">MISSION REPORT</p>
+          <h2 id="summary-title" class="panel-title">STARFIGHTER DOWN</h2>
+          <span id="summary-new-best" class="new-best-badge hidden">★ NEW HIGH SCORE! ★</span>
+        </div>
+
+        <div class="summary-stats-grid">
+          <div class="stat-box">
+            <span class="stat-box-label">FINAL SCORE</span>
+            <span id="sum-score" class="stat-box-value accent-cyan">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-box-label">TIME SURVIVED</span>
+            <span id="sum-time" class="stat-box-value">00:00</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-box-label">WAVE / LEVEL</span>
+            <span id="sum-wave" class="stat-box-value">W1 · L1</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-box-label">HOSTILES CLEARED</span>
+            <span id="sum-kills" class="stat-box-value">0</span>
+          </div>
+        </div>
+
+        <div class="shards-earned-banner">
+          <div>
+            <span class="shards-earned-label">STAR SHARDS EARNED</span>
+            <div class="shards-earned-num">
+              <span class="shard-gem">◆</span>
+              <span id="sum-shards">+0</span>
+            </div>
+          </div>
+          <button id="btn-double-shards" class="btn btn-ad btn-sm hidden">
+            🎬 2× SHARDS (AD)
+          </button>
+        </div>
+
+        <div class="summary-actions">
+          <button id="btn-play-again" class="btn btn-primary">PLAY AGAIN ▶</button>
+          <button id="btn-summary-hangar" class="btn btn-secondary">⚙ HANGAR UPGRADES</button>
+        </div>
+
+        <!-- CrazyGames Responsive Banner Container -->
+        <div id="cg-banner-summary" class="cg-banner-slot hidden"></div>
+      </div>
+    </section>
+
+    <!-- Blocking Ad Overlay (prevents input while video ad runs) -->
+    <div id="ad-blocking-overlay" class="ad-blocking-overlay hidden" role="dialog" aria-modal="true">
+      <div class="spinner"></div>
+      <p>Resuming flight after ad...</p>
+    </div>
+
+    <!-- Non-blocking Achievement & Toast Feedback -->
+    <div id="achievement-banner" class="achievement-banner hidden" role="status" aria-live="polite">
+      <span class="ach-icon">🏆</span>
+      <div>
+        <div class="ach-eyebrow">MEDAL UNLOCKED</div>
+        <div id="ach-title" class="ach-title">Starlight Ace (+15 ◆)</div>
+      </div>
+    </div>
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  </div>
+
+  <script type="module" src="src/game.js"></script>
+  <script defer src="src/leaderboard.js"></script>
+</body>
+</html>

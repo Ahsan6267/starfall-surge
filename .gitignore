@@ -1,0 +1,19 @@
+# OS and editor files
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Python caches
+__pycache__/
+*.pyc
+*.pyo
+
+# Logs and environment files
+*.log
+tmp/
+.env
+node_modules/
