@@ -47,12 +47,13 @@ class CrazyGamesBridge {
 
     this.sdk = cg;
     try {
-      if (cg.game && typeof cg.game.loadingStart === 'function') {
-        this._swallowPromise(cg.game.loadingStart());
-      }
       await cg.init();
       this.environment = cg.environment || 'disabled';
       this.initialized = true;
+
+      if (cg.game && this.environment !== 'disabled' && typeof cg.game.loadingStart === 'function') {
+        this._swallowPromise(cg.game.loadingStart());
+      }
 
       if (cg.game && cg.game.settings) {
         this.platformMuted = Boolean(cg.game.settings.muteAudio);
@@ -91,7 +92,7 @@ class CrazyGamesBridge {
       this.initialized = true;
     } finally {
       try {
-        if (this.sdk && this.sdk.game && typeof this.sdk.game.loadingStop === 'function') {
+        if (this.initialized && this.environment !== 'disabled' && this.sdk && this.sdk.game && typeof this.sdk.game.loadingStop === 'function') {
           this._swallowPromise(this.sdk.game.loadingStop());
         }
       } catch (_) {
